@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>House light mockup</title>
+<meta name="claude:search" content="A live house lighting mockup tool for permanent roofline lights. Add a photo of a home, draw along the roofline, then switch between Christmas, Fourth of July, Halloween, game day and warm accent looks with moving light patterns. Dark plum screen with a large glowing house picture and controls beside it. Also called a light visualizer or roofline light simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#1d1422;--panel:#2a1e31;--line:#4a3a53;--ink:#fbf6fc;--soft:#c9bbd0;--hot:#ff5d52;--hotink:#2a0705}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button,.btn{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hot{background:var(--hot);border-color:var(--hot);color:var(--hotink)}
+:focus-visible,.btn:focus-within{outline:3px solid #fff;outline-offset:2px}
+h2{font-size:17px;margin:0 0 10px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px max(16px,2vw)}
+header h1{font-size:22px;line-height:1.15;margin:0}header p{margin:0;color:var(--soft);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+.stage{position:sticky;top:0;z-index:2;background:#120b16}
+#view{display:block;margin:auto;max-width:100%;max-height:56vh;width:auto;height:auto;cursor:default}
+#view.draw{touch-action:none;cursor:crosshair}
+#loupe{position:absolute;top:10px;width:132px;height:132px;border-radius:50%;border:3px solid #fff;pointer-events:none}
+.bar{padding:10px max(16px,2vw);background:var(--bg)}
+#hint{margin:0 0 10px;color:var(--soft);font-size:15px;min-height:1.5em}
+.panel{padding:8px max(16px,2vw) 40px;display:grid;gap:26px;align-content:start}
+#exit{display:none}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 360px}.left{position:sticky;top:0;align-self:start}.stage{position:relative}#view{max-height:calc(100vh - 210px)}.panel{padding-left:8px}}
+body.present{overflow:hidden}
+body.present header,body.present .bar,body.present .panel>:not(#looks){display:none}
+body.present main{display:flex;flex-direction:column;height:100vh;height:100dvh;background:#120b16}
+body.present .left{flex:1;position:static;width:100%;align-self:auto;min-height:0}
+body.present .stage{height:100%;display:grid;place-items:center;position:relative}
+body.present #view{max-height:100%}
+body.present .panel{padding:10px 16px 16px}body.present #looks h2{display:none}
+body.present #themes{display:flex;overflow-x:auto}body.present #themes button{flex:0 0 132px}
+body.present #exit{display:inline-flex;position:absolute;top:12px;right:12px}
+</style>
+<header>
+  <div><h1>House light mockup</h1><p>SHINE Permanent Lighting</p></div>
+  <div class="row">
+    <label class="btn hot" for="file">Add house photo<input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/*"></label>
+    <button id="present">Present</button>
+    <button id="save" hidden>Save picture</button>
+  </div>
+</header>
+<main>
+  <div class="left">
+    <div class="stage"><canvas id="view" width="1400" height="900" role="img" aria-label="House with roofline lights"></canvas><canvas id="loupe" width="264" height="264" hidden></canvas><button id="exit">Close</button></div>
+    <div class="bar">
+      <p id="hint" aria-live="polite"></p>
+      <div class="row">
+        <button id="draw" aria-pressed="false">Draw lights</button>
+        <button id="fin">Finish line</button>
+        <button id="undo">Undo</button>
+        <button id="del">Delete line</button>
+        <button id="clear">Clear all</button>
+        <button id="before" aria-pressed="false">Lights off</button>
+      </div>
+    </div>
+  </div>
+  <div class="panel">
+<style>
+#themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px}
+#themes button{flex-direction:column;align-items:stretch;gap:8px;padding:10px;font-size:15px;text-align:left}
+.sw{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#120b16}.sw i{flex:1}
+#colors{margin-top:12px}#colors input{width:52px;height:44px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.sl{display:grid;gap:14px}.sl label{display:grid;grid-template-columns:minmax(0,1fr) auto;font-weight:500}
+.sl output{color:var(--soft)}.sl input{grid-column:1/-1;width:100%;height:32px;margin:0;accent-color:var(--hot)}
+#addr{flex:1 1 180px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.note{color:var(--soft);font-size:14px;margin:8px 0 0}
+</style>
+    <section id="looks"><h2>Look</h2><div id="themes"></div><div id="colors" class="row" hidden></div></section>
+    <section><h2>Motion</h2><div id="motions" class="row"></div></section>
+    <section class="sl" id="sliders"></section>
+    <section><h2>Look up the house</h2>
+      <div class="row"><input id="addr" type="text" autocomplete="off" placeholder="Street address, city" aria-label="Street address"><a class="btn" id="maps" target="_blank" rel="noopener" href="https://www.google.com/maps">Open in Maps</a></div>
+      <p class="note">Use this to scout the roofline before a visit. For the mockup, use a photo you took or one the homeowner sent.</p>
+    </section>
+  </div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),view=$('view'),g=view.getContext('2d'),loupe=$('loupe'),lg=loupe.getContext('2d');
+const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const W1='#ffc27a',O=null;
+const THEMES={
+ accent:{n:'Warm accent',p:[W1,O,O],r:1},
+ warm:{n:'All warm white',p:[W1],r:1},
+ xmas:{n:'Christmas',p:['#ff1e1e','#12d63c'],r:2},
+ candy:{n:'Candy cane',p:['#ff1e1e','#fff2e6'],r:3},
+ july:{n:'4th of July',p:['#ff1e1e','#f4f6ff','#2348ff'],r:3},
+ hallo:{n:'Halloween',p:['#ff6a00','#8a1dff'],r:2},
+ thanks:{n:'Thanksgiving',p:['#ff7a14','#ffb02e','#c22a0c'],r:2},
+ val:{n:"Valentine's",p:['#ff1746','#ff7ab8'],r:2},
+ pat:{n:"St. Patrick's",p:['#0fd84a','#eaffef'],r:3},
+ easter:{n:'Easter',p:['#ff8fd0','#8fe3ff','#fff08a','#b79bff'],r:2},
+ game:{n:'Game day',p:['#ff5a0a','#1a3cff'],r:4},
+ custom:{n:'Your colors',p:[],r:2}
+};
+const MOTION={still:'Still',chase:'Chase',twinkle:'Twinkle',wave:'Wave',fade:'Fade'};
+const SL=[['night','Night',0,100],['bright','Brightness',10,100],['wash','Glow on the wall',0,100],['gap','Light spacing',6,40],['speed','Motion speed',1,10]];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const S={theme:'xmas',motion:calm?'still':'twinkle',night:86,bright:85,wash:60,gap:13,speed:4,custom:['#ff1e1e','#ffffff','#2348ff'],lines:[]};
+const SAMPLE=[[[400,337],[560,187],[720,337]],[[722,335],[1150,335]],[[835,509],[1030,397],[1225,509]],[[704,524],[846,524]]];
+const WINDOWS=[[478,390,68,96],[574,390,68,96],[478,566,164,92],[780,384,74,92],[900,384,74,70],[1030,384,0,0]];
+let photo=mk(1400,900),isSample=true,nightC=mk(1,1),map=mk(1,1),lit=mk(1,1),pts=[],cur=-1,sel=-1,drawing=false,off=false,dirty=true,drag=null,hist=[],msg='';
+const KEY='house-mockup-v1';
+
+/* sample house, drawn in daylight so the night slider works on it like a photo */
+function house(){
+ const c=mk(1400,900),x=c.getContext('2d');
+ const poly=(p,f)=>{x.fillStyle=f;x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();x.fill()};
+ const rect=(a,b,w,h,f)=>{x.fillStyle=f;x.fillRect(a,b,w,h)};
+ let s=x.createLinearGradient(0,0,0,700);s.addColorStop(0,'#7fa9d6');s.addColorStop(1,'#e8e4e6');rect(0,0,1400,900,s);
+ const blob=(a,b,r,f)=>{x.fillStyle=f;for(let i=0;i<9;i++){const t=i*2.4;x.beginPath();x.arc(a+Math.cos(t)*r*.55,b+Math.sin(t)*r*.5,r*(.5+.1*(i%3)),0,7);x.fill()}};
+ for(let i=0;i<15;i++)blob(i*104-20,610+(i%3)*18,92+(i%4)*16,['#7f9a86','#8ba58e','#74907d'][i%3]);
+ rect(188,430,26,290,'#5d4a3d');blob(200,360,150,'#4f7350');blob(170,320,96,'#5f8560');
+ rect(1306,480,22,240,'#5d4a3d');blob(1316,420,118,'#557a55');blob(1290,390,74,'#658c64');
+ s=x.createLinearGradient(0,690,0,900);s.addColorStop(0,'#7ea065');s.addColorStop(1,'#587d48');rect(0,694,1400,206,s);
+ poly([[880,700],[1180,700],[1330,900],[800,900]],'#b9b4ae');poly([[748,700],[806,700],[812,760],[880,790],[868,812],[740,772]],'#c6c0b8');
+ const siding=(a,b,w,h,f,l)=>{rect(a,b,w,h,f);x.fillStyle=l;for(let y=b+10;y<b+h;y+=12)x.fillRect(a,y,w,2)};
+ const roof=(p)=>{poly(p,'#5b5560');x.save();x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.clip();x.fillStyle='#4c4652';for(let y=180;y<530;y+=13)x.fillRect(380,y,860,3);x.restore()};
+ const win=(a,b,w,h)=>{rect(a-8,b-8,w+16,h+18,'#f7f5f1');rect(a,b,w,h,'#5f7388');poly([[a,b],[a+w*.6,b],[a,b+h*.7]],'#8399ad');rect(a+w/2-2,b,4,h,'#f7f5f1');rect(a,b+h/2-2,w,4,'#f7f5f1')};
+ siding(700,335,425,365,'#d9d6cf','#c4c0b8');
+ roof([[386,337],[1154,337],[1062,192],[560,192]]);
+ rect(716,333,438,12,'#f7f5f1');rect(716,345,410,12,'#aaa69e');
+ poly([[420,320],[560,196],[700,320],[700,700],[420,700]],'#e6e2da');x.save();x.beginPath();x.moveTo(420,322);x.lineTo(560,196);x.lineTo(700,322);x.lineTo(700,700);x.lineTo(420,700);x.clip();x.fillStyle='#d0cbc1';for(let y=200;y<700;y+=12)x.fillRect(420,y,280,2);rect(420,600,280,100,'#a39a90');x.fillStyle='#8c847b';for(let r=0;r<6;r++)for(let k=0;k<8;k++)x.fillRect(420+k*38+(r%2)*18,602+r*17,34,2);x.restore();
+ const gable=(a,p,b,t)=>{x.strokeStyle='#f7f5f1';x.lineWidth=t;x.lineJoin='miter';x.beginPath();x.moveTo(...a);x.lineTo(...p);x.lineTo(...b);x.stroke()};
+ roof([[396,337],[560,180],[724,337],[704,337],[560,200],[416,337]]);gable([402,341],[560,193],[718,341],11);
+ win(...WINDOWS[0]);win(...WINDOWS[1]);win(...WINDOWS[2]);win(...WINDOWS[3]);win(...WINDOWS[4]);
+ x.fillStyle='#8f9aa3';x.beginPath();x.arc(560,290,22,0,7);x.fill();x.strokeStyle='#f7f5f1';x.lineWidth=6;x.stroke();
+ rect(700,540,160,160,'#b7b2a9');rect(752,560,58,140,'#8e2f2a');rect(760,572,42,40,'#5f7388');rect(745,553,7,147,'#f7f5f1');rect(810,553,7,147,'#f7f5f1');
+ poly([[700,522],[860,522],[846,486],[700,486]],'#5b5560');rect(700,520,156,12,'#f7f5f1');rect(706,532,12,168,'#f7f5f1');rect(838,532,12,168,'#f7f5f1');
+ roof([[828,511],[1030,392],[1232,511],[1030,511]]);
+ poly([[858,498],[1030,402],[1202,498],[1202,700],[858,700]],'#e6e2da');x.save();x.beginPath();x.rect(858,402,344,298);x.clip();x.globalAlpha=.8;x.fillStyle='#d0cbc1';for(let y=505;y<700;y+=12)x.fillRect(858,y,344,2);x.restore();gable([832,514],[1030,402],[1228,514],11);
+ rect(898,546,264,154,'#f7f5f1');for(let r=0;r<4;r++)for(let k=0;k<4;k++){rect(908+k*62,r?552+r*37:552,56,31,r?'#e4dfd6':'#5f7388')}
+ [[440,700,30],[500,704,26],[646,702,30],[690,706,20],[1222,704,30]].forEach(b=>{blob(b[0],b[1]-12,b[2]*1.25,'#4b6f49');blob(b[0]-6,b[1]-22,b[2]*.8,'#628a5c')});
+ return c}
+
+const lerp=(a,b,t)=>a+(b-a)*t;
+function buildNight(){
+ const w=photo.width,h=photo.height,n=S.night/100;if(nightC.width!==w||nightC.height!==h)nightC=mk(w,h);
+ const x=nightC.getContext('2d');x.globalCompositeOperation='source-over';x.globalAlpha=1;x.drawImage(photo,0,0);
+ x.globalCompositeOperation='saturation';x.globalAlpha=.4*n;x.fillStyle='#777';x.fillRect(0,0,w,h);
+ x.globalCompositeOperation='multiply';x.globalAlpha=1;const sh=x.createLinearGradient(0,0,0,h),k=(a,b,c)=>`rgb(${lerp(255,a,n)|0},${lerp(255,b,n)|0},${lerp(255,c,n)|0})`;
+ sh.addColorStop(0,k(12,14,44));sh.addColorStop(.6,k(38,36,78));sh.addColorStop(1,k(22,22,44));x.fillStyle=sh;x.fillRect(0,0,w,h);
+ if(isSample&&n>.2){x.globalCompositeOperation='lighter';x.globalAlpha=(n-.2)*.85;x.fillStyle='#c98645';[[0,1],[2],[3]].flat().forEach(i=>{const[a,b,c,d]=WINDOWS[i];x.fillRect(a,b,c/2-2,d/2-2);x.fillRect(a+c/2+2,b,c/2-2,d/2-2);x.fillRect(a,b+d/2+2,c/2-2,d/2-2);x.fillRect(a+c/2+2,b+d/2+2,c/2-2,d/2-2)})}
+ x.globalAlpha=1;x.globalCompositeOperation='source-over'}
+const gapPx=()=>photo.width*S.gap/1000;
+function place(){
+ pts=[];const gap=gapPx();let i=0;
+ for(const L of S.lines){let carry=0;for(let k=1;k<L.length;k++){const[a,b]=L[k-1],[c,d]=L[k],len=Math.hypot(c-a,d-b);let t=carry;for(;t<=len&&pts.length<1400;t+=gap)pts.push([lerp(a,c,t/(len||1)),lerp(b,d,t/(len||1)),i++]);carry=t-len}}
+ dirty=true}
+const beams={},bulbs={};
+const rgba=(h,a)=>`rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${a})`;
+function beam(c){if(beams[c])return beams[c];const s=mk(64,160),x=s.getContext('2d');
+ for(const[dir,sy]of[[-1,.5],[1,4.2]]){x.save();x.beginPath();x.rect(0,dir<0?0:20,64,dir<0?20:140);x.clip();x.translate(32,20);x.scale(1,sy);const r=x.createRadialGradient(0,0,0,0,0,32);r.addColorStop(0,rgba(c,1));r.addColorStop(.35,rgba(c,.45));r.addColorStop(1,rgba(c,0));x.fillStyle=r;x.fillRect(-32,-40,64,80);x.restore()}
+ return beams[c]=s}
+function bulb(c){if(bulbs[c])return bulbs[c];const s=mk(64,64),x=s.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);
+ r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.12,rgba(c,1));r.addColorStop(.3,rgba(c,.5));r.addColorStop(1,rgba(c,0));x.fillStyle=r;x.fillRect(0,0,64,64);return bulbs[c]=s}
+const pal=()=>S.theme==='custom'?S.custom:THEMES[S.theme].p;
+function state(i,t){
+ const p=pal(),r=THEMES[S.theme].r,m=S.motion,v=S.speed,mod=k=>((k%p.length)+p.length)%p.length;
+ if(m==='chase')return[p[mod(Math.floor((i-Math.floor(t*v*1.6))/r))],1];
+ const c=p[mod(Math.floor(i/r))];
+ if(m==='twinkle')return[c,.3+.7*(.5+.5*Math.sin(t*v*(.5+((i*7919)%13)/16)+i*2.399*3))];
+ if(m==='wave')return[c,.15+.85*(.5+.5*Math.sin(i*.28-t*v*.8))];
+ if(m==='fade'){const u=t*v*.12,q=p.filter(Boolean);return q.length>1?[c&&q[Math.floor(u)%q.length],Math.sin(Math.PI*(u%1))**.7]:[c,.25+.75*Math.sin(Math.PI*(u%1))]}
+ return[c,1]}
+function render(t,clean){
+ const w=photo.width,h=photo.height,n=S.night/100,gap=gapPx();
+ if(view.width!==w||view.height!==h){view.width=w;view.height=h}
+ g.globalAlpha=1;g.globalCompositeOperation='source-over';g.drawImage(nightC,0,0);
+ if(!off&&pts.length){
+  const q=4,mw=Math.ceil(w/q),mh=Math.ceil(h/q);if(map.width!==mw||map.height!==mh){map=mk(mw,mh);lit=mk(Math.ceil(w/1.5),Math.ceil(h/1.5))}
+  const on=pts.map(p=>[p,...state(p[2],t)]).filter(a=>a[1]),B=S.bright/100,vis=.3+.7*n;
+  if(S.wash){const m=map.getContext('2d');m.globalCompositeOperation='source-over';m.globalAlpha=1;m.fillStyle='#000';m.fillRect(0,0,mw,mh);m.globalCompositeOperation='lighter';
+   const bw=gap*7/q,bh=w*.13/q;for(const[p,c,a]of on){m.globalAlpha=a*B*.42;m.drawImage(beam(c),p[0]/q-bw/2,p[1]/q-bh*.125,bw,bh)}
+   const l=lit.getContext('2d');l.globalCompositeOperation='source-over';l.drawImage(map,0,0,lit.width,lit.height);l.globalCompositeOperation='multiply';l.drawImage(photo,0,0,lit.width,lit.height);
+   g.globalCompositeOperation='lighter';g.globalAlpha=S.wash/100*vis;g.drawImage(lit,0,0,w,h);g.globalAlpha=.1*S.wash/100*vis;g.drawImage(map,0,0,w,h)}
+  g.globalCompositeOperation='lighter';const z=Math.max(gap*1.7,10);
+  for(const[p,c,a]of on){g.globalAlpha=Math.min(1,a*B*1.1)*vis;g.drawImage(bulb(c),p[0]-z/2,p[1]-z/2,z,z)}
+ }
+ g.globalAlpha=1;g.globalCompositeOperation='source-over';
+ if(drawing&&!clean){const u=w/(view.clientWidth||w);
+  S.lines.forEach((L,i)=>{const a=i===sel||i===cur;g.strokeStyle=a?'#fff':'rgba(255,255,255,.5)';g.lineWidth=1.5*u;g.beginPath();L.forEach((p,k)=>k?g.lineTo(...p):g.moveTo(...p));g.stroke();
+   L.forEach(p=>{g.beginPath();g.arc(p[0],p[1],(a?7:5)*u,0,7);g.fillStyle=a?'#ff5d52':'#1d1422';g.fill();g.lineWidth=2*u;g.strokeStyle='#fff';g.stroke()})})}
+ if(clean){const f=Math.round(w*.014);g.font=`500 ${f}px Figtree,sans-serif`;g.textAlign='right';g.fillStyle='rgba(255,255,255,.75)';g.fillText('Lighting simulation, actual results vary',w-f,h-f)}
+}
+function showLoupe(p){const r=view.getBoundingClientRect(),b=view.parentNode.getBoundingClientRect(),k=photo.width/r.width*44;
+ loupe.hidden=false;const left=p[0]/photo.width>.5;loupe.style.left=left?'10px':'auto';loupe.style.right=left?'auto':'10px';
+ lg.fillStyle='#120b16';lg.fillRect(0,0,264,264);lg.drawImage(photo,p[0]-k/2*1,p[1]-k/2*1,k,k,0,0,264,264);
+ lg.strokeStyle='#ff5d52';lg.lineWidth=4;lg.beginPath();lg.moveTo(132,96);lg.lineTo(132,168);lg.moveTo(96,132);lg.lineTo(168,132);lg.stroke()}
+
+/* drawing */
+const pos=e=>{const r=view.getBoundingClientRect();return[Math.max(0,Math.min(photo.width,(e.clientX-r.left)*photo.width/r.width)),Math.max(0,Math.min(photo.height,(e.clientY-r.top)*photo.height/r.height))]};
+const push=()=>{hist.push(JSON.stringify(S.lines));if(hist.length>80)hist.shift()};
+function near(p){const R=18*photo.width/view.clientWidth;let best=null,bd=R;S.lines.forEach((L,i)=>L.forEach((q,k)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);if(d<bd){bd=d;best=[i,k]}}));return best}
+view.addEventListener('pointerdown',e=>{if(!drawing||e.button>0||drag)return;e.preventDefault();try{view.setPointerCapture(e.pointerId)}catch{}
+ const p=pos(e);let hit=near(p);push();msg='';
+ if(hit){if(hit[0]!==cur)cur=-1;sel=hit[0]}else{if(cur<0){S.lines.push([]);cur=S.lines.length-1}S.lines[cur].push(p);sel=cur;hit=[cur,S.lines[cur].length-1]}
+ const q=S.lines[hit[0]][hit[1]];drag={id:e.pointerId,hit,dx:q[0]-p[0],dy:q[1]-p[1]};showLoupe(q);place();ui()});
+view.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const p=pos(e),q=[p[0]+drag.dx,p[1]+drag.dy];S.lines[drag.hit[0]][drag.hit[1]]=q;showLoupe(q);place()});
+const up=e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;loupe.hidden=true;keep();ui()};
+view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+const tidy=()=>{S.lines=S.lines.filter(L=>L.length>1);cur=-1;sel=-1};
+function finish(){tidy();place();keep();ui()}
+function undo(){if(!hist.length)return;const n=S.lines.length;S.lines=JSON.parse(hist.pop());if(cur>=S.lines.length||S.lines.length!==n)cur=-1;sel=cur;place();keep();ui()}
+$('draw').onclick=()=>{drawing=!drawing;msg='';if(!drawing)finish();dirty=true;ui()};
+$('fin').onclick=finish;$('undo').onclick=undo;
+$('del').onclick=()=>{if(sel<0)return;push();S.lines.splice(sel,1);cur=sel=-1;place();keep();ui()};
+$('clear').onclick=()=>{push();S.lines=[];cur=sel=-1;drawing=true;msg='';place();keep();ui()};
+$('before').onclick=()=>{off=!off;dirty=true;ui()};
+
+/* photo */
+function usePhoto(src,done,fail){const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),c=mk(Math.round(im.naturalWidth*k),Math.round(im.naturalHeight*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);photo=c;isSample=false;buildNight();done()};im.onerror=fail;im.src=src}
+function load(f){if(!f)return;const u=URL.createObjectURL(f);usePhoto(u,()=>{URL.revokeObjectURL(u);S.lines=[];hist=[];cur=sel=-1;drawing=true;off=false;msg='';place();try{localStorage.setItem(KEY+'-photo',photo.toDataURL('image/jpeg',.82))}catch{try{localStorage.removeItem(KEY+'-photo')}catch{}}keep();ui()},()=>{URL.revokeObjectURL(u);msg="That photo didn't open. Try a JPG or PNG, or a screenshot of it.";ui()})}
+$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();load(e.dataTransfer.files[0])});
+addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f)load(f)});
+
+/* controls */
+let timer;const keep=()=>{clearTimeout(timer);timer=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,isSample}))}catch{}},200)};
+const sw=p=>`<span class="sw">${Array.from({length:Math.max(6,p.length)},(_,i)=>`<i style="background:${p[i%p.length]||'transparent'}"></i>`).join('')}</span>`;
+function drawThemes(){$('themes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button id="th-${k}" data-k="${k}" aria-pressed="${k===S.theme}">${t.n}${sw(k==='custom'?S.custom:t.p)}</button>`).join('')}
+$('themes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.theme=b.dataset.k;off=false;for(const x of $('themes').children)x.setAttribute('aria-pressed',x===b);colors();dirty=true;keep();ui()};
+function colors(){const c=$('colors');c.hidden=S.theme!=='custom';c.innerHTML=S.custom.map((v,i)=>`<input type="color" id="col${i}" data-i="${i}" value="${v}" aria-label="Color ${i+1}">`).join('')+`<button id="addc" ${S.custom.length>5?'disabled':''}>Add color</button><button id="remc" ${S.custom.length<2?'disabled':''}>Remove</button>`}
+$('colors').oninput=e=>{if(e.target.dataset.i){S.custom[+e.target.dataset.i]=e.target.value;$('th-custom').querySelector('.sw').outerHTML=sw(S.custom);dirty=true;keep()}};
+$('colors').onclick=e=>{if(e.target.id==='addc')S.custom.push('#ffffff');else if(e.target.id==='remc')S.custom.pop();else return;drawThemes();colors();dirty=true;keep()};
+$('motions').onclick=e=>{const k=e.target.dataset.k;if(!k)return;S.motion=k;off=false;for(const x of $('motions').children)x.setAttribute('aria-pressed',x.dataset.k===k);dirty=true;keep();ui()};
+$('sliders').oninput=e=>{const k=e.target.id;S[k]=+e.target.value;$(k+'-v').textContent=S[k];if(k==='night')buildNight();if(k==='gap')place();dirty=true;keep()};
+$('addr').oninput=e=>{const v=e.target.value.trim();$('maps').href=v?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v):'https://www.google.com/maps'};
+const present=on=>{if(on&&drawing){drawing=false;finish()}document.body.classList.toggle('present',on);dirty=true;ui();if(on)$('exit').focus();else $('present').focus()};
+$('present').onclick=()=>present(true);$('exit').onclick=()=>present(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.body.classList.contains('present'))present(false);else if(drawing)finish()}if((e.ctrlKey||e.metaKey)&&e.key==='z'&&e.target.type!=='text'){e.preventDefault();undo()}});
+function ui(){
+ $('draw').setAttribute('aria-pressed',drawing);$('draw').textContent=drawing?'Done drawing':'Draw lights';view.classList.toggle('draw',drawing);
+ $('fin').hidden=!drawing;$('del').hidden=!drawing;$('fin').disabled=cur<0;$('del').disabled=sel<0;$('undo').disabled=!hist.length;$('clear').disabled=!S.lines.length;
+ $('before').setAttribute('aria-pressed',off);$('before').textContent=off?'Lights on':'Lights off';
+ $('hint').textContent=msg||(drawing?(cur<0?'Press where a roofline starts. Slide to line it up, then lift.':'Keep adding points along the edge. Tap Finish line before starting a new one.'):isSample?'Sample house. Add a photo to light up a real one.':S.lines.length?'Pick a look below, or tap Draw lights to adjust.':'Tap Draw lights to trace the roofline.');
+ dirty=true}
+const t0=performance.now();let last=0;
+function tick(now){if((dirty||(S.motion!=='still'&&!off&&pts.length))&&now-last>30){last=now;dirty=false;render((now-t0)/1000)}requestAnimationFrame(tick)}
+
+/* start */
+photo=house();S.lines=structuredClone(SAMPLE);
+let old=null;try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
+const boot=()=>{drawThemes();colors();
+ $('motions').innerHTML=Object.entries(MOTION).map(([k,n])=>`<button data-k="${k}" id="mo-${k}" aria-pressed="${k===S.motion}">${n}</button>`).join('');
+ $('sliders').innerHTML=SL.map(([k,n,a,b])=>`<label for="${k}">${n}<output id="${k}-v">${S[k]}</output><input type="range" id="${k}" min="${a}" max="${b}" value="${S[k]}"></label>`).join('');
+ buildNight();place();ui()};
+if(old){const{isSample:was,lines,...rest}=old;for(const k in rest)if(k in S)S[k]=rest[k];if(!THEMES[S.theme])S.theme='xmas';
+ if(was&&Array.isArray(lines))S.lines=lines;
+ else{let d=null;try{d=localStorage.getItem(KEY+'-photo')}catch{}if(d)usePhoto(d,()=>{S.lines=lines||[];place();ui()},()=>{})}}
+boot();requestAnimationFrame(tick);
+(async()=>{const d=await window.claude?.use?.('downloads');if(!d)return;$('save').hidden=false;
+ $('save').onclick=async()=>{render((performance.now()-t0)/1000,true);const blob=await new Promise(r=>view.toBlob(r,'image/jpeg',.92));dirty=true;try{await d.save({filename:`lighting-mockup-${S.theme}.jpg`,data:blob});msg='Picture saved.'}catch{msg="The picture wasn't saved. A screenshot works too."}ui()}})();
+}
+</script>
+</body>
+</html>
